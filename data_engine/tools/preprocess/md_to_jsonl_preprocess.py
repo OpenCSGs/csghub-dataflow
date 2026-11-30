@@ -244,7 +244,9 @@ class MdToJsonlPreprocess(TOOL):
                 
 
                 logger.info(f'[EXPORT DEBUG] Target repo_id: {self.parent.tool_def.repo_id}')
-                logger.info(f'[EXPORT DEBUG] User token (first 10 chars): {self.parent.executed_params.user_token[:10] if self.parent.executed_params.user_token else "None"}...')
+                # Never log any part of the user token, not even a prefix:
+                # job logs are persisted and visible to others (issue #246).
+                logger.info(f'[EXPORT DEBUG] User token: {"xxxxxx" if self.parent.executed_params.user_token else None}')
                 
                 try:
                     # Get branch name
