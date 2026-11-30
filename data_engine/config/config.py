@@ -21,6 +21,23 @@ global_cfg = None
 global_parser = None
 default_suffixes=["jsonl", "json", "parquet", "csv", "txt", "tsv", "jsonl.zst"]
 
+# Config keys holding credentials: their values must never be written to job
+# logs or the displayed configuration table (issue #246).
+SENSITIVE_CFG_KEYS = ('user_token', )
+
+
+def masked_cfg_value(key, value):
+    """Return a log-safe representation of a config value.
+
+    Credentials (see SENSITIVE_CFG_KEYS) are masked with 'xxxxxx', following
+    the convention already used by the executors; anything else is returned
+    unchanged.
+    """
+    if key in SENSITIVE_CFG_KEYS and value:
+        return 'xxxxxx'
+    return value
+
+
 def init_configs(args=None,redirect=True):
     from data_engine.ops.base_op import OPERATORS
     """
@@ -736,8 +753,9 @@ def display_config(cfg):
     shown_cfg = cfg.clone()
     for op in OPERATORS.modules.keys():
         _ = shown_cfg.pop(op)
-    # construct the table as 2 columns
-    config_table = [(k, pprint.pformat(v, compact=True))
+    # construct the table as 2 columns, masking credentials such as
+    # user_token so they never reach job logs in plain text (issue #246)
+    config_table = [(k, pprint.pformat(masked_cfg_value(k, v), compact=True))
                     for k, v in shown_cfg.items()]
     table = tabulate(config_table, headers=table_header, tablefmt='fancy_grid')
 
@@ -812,11 +830,12 @@ def merge_config(ori_cfg, new_cfg: Dict):
             # merge parameters other than `cfg.process` and DJ-OPs
             if new_k in ori_cfg and new_k != 'process' and '.' not in new_k:
                 logger.info('=' * 15)
+                # mask credentials so merging never leaks them to logs (#246)
                 logger.info(f'Before merging, the cfg item is: '
-                            f'{new_k}: {ori_cfg[new_k]}')
+                            f'{new_k}: {masked_cfg_value(new_k, ori_cfg[new_k])}')
                 ori_cfg[new_k] = new_v
                 logger.info(f'After merging,  the cfg item is: '
-                            f'{new_k}: {new_v}')
+                            f'{new_k}: {masked_cfg_value(new_k, new_v)}')
                 logger.info('=' * 15)
             else:
                 # merge parameters of DJ-OPs into cfg.process

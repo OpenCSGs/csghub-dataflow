@@ -170,8 +170,13 @@ class ExporterCSGHUB(Exporter):
                 os.makedirs(self.upload_path, exist_ok=True)
             if not os.path.exists(self.repo_work_dir):
                 os.makedirs(self.repo_work_dir, exist_ok=True)
+            # Never log the upload token itself: job logs are persisted and
+            # visible to others. Keep the non-sensitive context (issue #246).
             logger.info(
-                f'Start to push {self.upload_path} to repo: {self.repo_id} with branch: {self.output_branch_name},user_name: {self.user_name}, token: {self.user_token}')
+                f'Start to push {self.upload_path} to repo: {self.repo_id} '
+                f'with branch: {self.output_branch_name}, '
+                f'user_name: {self.user_name}, '
+                f'token: {"xxxxxx" if self.user_token else None}')
             apply_csghub_lfs_exists_patch()
             upload_large_folder_internal(
                 repo_id=self.repo_id,
