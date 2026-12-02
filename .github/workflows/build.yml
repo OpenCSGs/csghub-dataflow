@@ -1,13 +1,16 @@
 name: Docker Image CI
 
-# Mirrors .gitlab-ci.yml: two variants (-api from ./Dockerfile, -argo from
-# ./Dockerfile-argo), each built for amd64/arm64 on separate runners and merged
-# into a multi-arch manifest.
+# Tag patterns:
+#   vX.Y.Z                     -> multi-arch (amd64 + arm64) images for api and argo
+#   vX.Y.Z-(alpha|beta|rc).N   -> amd64-only images for api and argo
 
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-alpha.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-beta.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+'
 
 jobs:
   build:
@@ -21,45 +24,83 @@ jobs:
             dockerfile: ./Dockerfile
             platform: linux/amd64
             suffix: amd64
+            prerelease: true
           - variant: api
             dockerfile: ./Dockerfile
             platform: linux/arm64
             suffix: arm64
+            prerelease: false
           - variant: argo
             dockerfile: ./Dockerfile-argo
             platform: linux/amd64
             suffix: amd64
+            prerelease: true
           - variant: argo
             dockerfile: ./Dockerfile-argo
             platform: linux/arm64
             suffix: arm64
+            prerelease: false
 
     steps:
+      - name: Check if this variant should run
+        id: should_run
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]] && [[ '${{ matrix.prerelease }}' != 'true' ]]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout repository
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Set up QEMU
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Log in to ACR
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
           registry: ${{ secrets.ACR_REGISTRY }}
 
+      - name: Resolve image tags
+        if: ${{ steps.should_run.outputs.run == 'true' }}
+        id: tags
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          {
+            echo 'docker_tags<<EOF'
+            echo "opencsghq/dataflow:${REF_NAME}-${{ matrix.variant }}-${{ matrix.suffix }}"
+            echo "${{ secrets.ACR_REGISTRY }}/opencsghq/dataflow:${REF_NAME}-${{ matrix.variant }}-${{ matrix.suffix }}"
+            if [[ "$REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta|rc)\.[0-9]+$ ]] && [[ '${{ matrix.prerelease }}' == 'true' ]]; then
+              echo "opencsghq/dataflow:${REF_NAME}-${{ matrix.variant }}"
+              echo "${{ secrets.ACR_REGISTRY }}/opencsghq/dataflow:${REF_NAME}-${{ matrix.variant }}"
+            fi
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+
       - name: Build and push per-platform image
+        if: ${{ steps.should_run.outputs.run == 'true' }}
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -71,14 +112,13 @@ jobs:
             BUILD_CN=true
             PYTHON_IMAGE=${{ secrets.ACR_REGISTRY }}/opencsg_public/python:3.10.14
             PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
-          tags: |
-            opencsghq/dataflow:${{ github.ref_name }}-${{ matrix.variant }}-${{ matrix.suffix }}
-            ${{ secrets.ACR_REGISTRY }}/opencsghq/dataflow:${{ github.ref_name }}-${{ matrix.variant }}-${{ matrix.suffix }}
+          tags: ${{ steps.tags.outputs.docker_tags }}
           cache-from: type=gha,scope=dataflow-${{ matrix.variant }}-${{ matrix.suffix }}
           cache-to: type=gha,mode=max,scope=dataflow-${{ matrix.variant }}-${{ matrix.suffix }}
 
   manifest:
     name: merge multi-arch manifest ${{ matrix.variant }}
+    if: ${{ !contains(github.ref_name, '-') }}
     needs: build
     runs-on: ubuntu-latest
     strategy:
