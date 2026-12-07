@@ -4,7 +4,6 @@ outputs/
 assets/
 temp/
 demo/
-tests/
 dataflow_data/
 # setup
 data_juicer.egg-info/
