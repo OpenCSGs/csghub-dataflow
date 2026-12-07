@@ -21,6 +21,7 @@ from data_engine.core import ToolExecutor, ToolExecutorRay
 from data_engine.core.tracer import Tracer
 from data_engine.ops import OPERATORS
 from data_server.pod.trace_sync_client import sync_output_trace
+from data_server.utils.file_patterns import matches_file_patterns
 from data_server.pod.datasource_helpers import (
     convert_mongo_document,
     hive_get_table_dataset,
@@ -318,6 +319,7 @@ def run_pull_data(task_params: dict):
         branch=branch,
         user_name=user_name,
         user_token=user_token,
+        allow_patterns=task_params.get("from_file_patterns") or None,
     )
     return ingester.ingest()
 
@@ -828,8 +830,16 @@ def run_format_conversion(task_params: dict):
     shutil.copytree(input_dir, raw_dir)
 
     found, found_files = search_files(raw_dir, [task_params.get("from_data_type")])
+    file_patterns = task_params.get("from_file_patterns") or None
+    if file_patterns:
+        found_files = [
+            path for path in found_files
+            if matches_file_patterns(os.path.relpath(path, raw_dir), file_patterns)
+        ]
+        found = bool(found_files)
     if not found:
         raise ValueError("No source files found for format conversion")
+    selected_files = set(found_files) if file_patterns else None
 
     # Extract streaming mode parameters
     use_streaming = task_params.get("use_streaming", False)
@@ -856,6 +866,8 @@ def run_format_conversion(task_params: dict):
     for root, _, files in os.walk(raw_dir):
         for file in files:
             file_path_full = os.path.join(root, file)
+            if selected_files is not None and file_path_full not in selected_files:
+                continue
             result = _run_convert_func(convert_func, file_path_full, str(task_params.get("task_uid") or formatify_id), task_params)
             if not isinstance(result, dict):
                 continue

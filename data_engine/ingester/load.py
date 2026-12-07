@@ -7,11 +7,13 @@ def load_ingester(
     branch: str,
     user_name: str,
     user_token: str,
+    allow_patterns: list[str] | None = None,
 ) -> Ingester:
     return IngesterCSGHUB(
         dataset_path=dataset_path, 
         repo_id=repo_id,
         branch=branch,
         user_name=user_name,
-        user_token=user_token
+        user_token=user_token,
+        allow_patterns=allow_patterns,
     )
