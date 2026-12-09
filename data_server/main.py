@@ -97,6 +97,31 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+SENSITIVE_REQUEST_HEADERS = ("authorization", "user-token")
+
+
+def _mask_headers_for_log(headers: dict) -> dict:
+    """Redact credential headers before logging (same convention as
+    csghub_client._headers_for_log: keep first 8 chars and length)."""
+    masked = dict(headers)
+    for key in SENSITIVE_REQUEST_HEADERS:
+        value = masked.get(key)
+        if not value:
+            continue
+        if key == "authorization" and value.lower().startswith("bearer "):
+            scheme, _, token = value.partition(" ")
+            masked[key] = (
+                f"{scheme} {token[:8]}...<len={len(token)}>"
+                if len(token) > 12
+                else f"{scheme} ***"
+            )
+        else:
+            masked[key] = (
+                f"{value[:8]}...<len={len(value)}>" if len(value) > 12 else "***"
+            )
+    return masked
+
+
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
     path = request.url.path
@@ -104,7 +129,7 @@ async def log_requests(request: Request, call_next):
     client_host = request.client.host if request.client else "unknown"
 
     logger.info(f"Request: {method} {path}. Client: {client_host}")
-    logger.info(f"Headers: {dict(request.headers)}")
+    logger.info(f"Headers: {_mask_headers_for_log(dict(request.headers))}")
 
     if method in ["POST", "PUT"]:
         try:
@@ -116,9 +141,6 @@ async def log_requests(request: Request, call_next):
     
 
     response = await call_next(request)
-    
-    
-    logger.info("-" * 50)
     
     return response
 

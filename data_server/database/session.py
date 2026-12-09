@@ -403,7 +403,7 @@ def auto_drop_obsolete_columns(table_models: list):
 #  Schema Version Management
 # ============================================================
 
-SCHEMA_VERSION = "1.0.5"
+SCHEMA_VERSION = "1.0.6"
 
 
 def _version_to_tuple(v: str) -> tuple:
@@ -580,12 +580,26 @@ def _migration_v1_0_5(tables: list):
         logger.error(f"Migration v1.0.5 - sync_missing_columns_for_tables failed: {e}")
 
 
+def _migration_v1_0_6(tables: list):
+    """
+    v1.0.6 迁移：格式转换任务支持按文件/通配符选择源文件 ——
+      data_format_tasks: from_file_patterns
+    直接复用 sync_missing_columns_for_tables 自动补齐缺失列，幂等安全。
+    """
+    logger.info("--- Applying schema migration v1.0.6 (formatify source file patterns) ---")
+    try:
+        sync_missing_columns_for_tables(tables)
+    except Exception as e:
+        logger.error(f"Migration v1.0.6 - sync_missing_columns_for_tables failed: {e}")
+
+
 # 版本号 → 迁移函数 注册表
 # 新增版本时只需在此追加条目即可
 SCHEMA_MIGRATIONS = {
     "1.0.3": _migration_v1_0_3,
     "1.0.4": _migration_v1_0_4,
     "1.0.5": _migration_v1_0_5,
+    "1.0.6": _migration_v1_0_6,
 }
 
 

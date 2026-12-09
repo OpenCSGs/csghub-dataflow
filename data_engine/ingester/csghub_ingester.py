@@ -19,12 +19,14 @@ class IngesterCSGHUB(Ingester):
         branch: str,
         user_name: str,
         user_token: str,
+        allow_patterns: list[str] | None = None,
     ):
         self.dataset_path = dataset_path
         self.repo_id = repo_id
         self.branch = branch
         self.user_name = user_name
         self.user_token = user_token
+        self.allow_patterns = allow_patterns
         if self.repo_id is not None and len(self.repo_id) > 0:
             self.namespace, self.reponame = model_id_to_group_owner_name(self.repo_id)
         logger.info(f'Using dataset_path: {self.dataset_path}, repo:{self.repo_id}, branch:{self.branch}')
@@ -56,7 +58,8 @@ class IngesterCSGHUB(Ingester):
                 cache_dir=self._src_path,
                 local_dir=self._src_path,
                 endpoint=endpoint,
-                token=self.user_token
+                token=self.user_token,
+                allow_patterns=self.allow_patterns,
             )
             logger.info(f"result: {result}, _src_path: {self._src_path}")
             return self._src_path

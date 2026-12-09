@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, Dict, List, Any
 from data_server.utils.storage_size import normalize_storage_size
+from data_server.utils.file_patterns import normalize_file_patterns
 
 
 class DataFormatTaskRequest(BaseModel):
@@ -11,6 +12,7 @@ class DataFormatTaskRequest(BaseModel):
     from_csg_hub_dataset_branch: Optional[str] = None
     from_data_type: Optional[int] = None
     from_csg_hub_repo_id: Optional[str] = None
+    from_file_patterns: Optional[List[str]] = None  # glob patterns of source files; empty means whole repo
     to_csg_hub_dataset_name: Optional[str] = None
     to_csg_hub_dataset_id: Optional[int] = None
     to_csg_hub_dataset_default_branch: Optional[str] = None
@@ -30,6 +32,11 @@ class DataFormatTaskRequest(BaseModel):
     # Streaming mode parameters (not stored in database, only passed to conversion tasks)
     use_streaming: Optional[bool] = None
     chunk_size: Optional[int] = None
+
+    @field_validator("from_file_patterns")
+    @classmethod
+    def validate_from_file_patterns(cls, value):
+        return normalize_file_patterns(value)
 
     @field_validator("storage_size", mode="before")
     @classmethod

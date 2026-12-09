@@ -1,6 +1,7 @@
 from sqlalchemy import create_engine, Column, Integer, String, Text, Boolean, ForeignKey, DateTime, JSON
 from sqlalchemy.ext.declarative import declarative_base
 import datetime
+import json
 from enum import Enum
 
 Base = declarative_base()
@@ -47,6 +48,7 @@ class DataFormatTask(Base):
     from_csg_hub_repo_id = Column(String(100), comment="CSG Hub source repo ID")
     from_csg_hub_dataset_branch = Column(String(100), comment="CSG Hub source dataset branch")
     from_data_type = Column(Integer, comment="Source format type DataFormatTypeEnum")
+    from_file_patterns = Column(Text, comment="JSON list of source file glob patterns; empty means whole repo")
     to_csg_hub_dataset_name = Column(String(100), comment="CSG Hub target dataset name")
     to_csg_hub_dataset_id = Column(Integer, comment="CSG Hub target dataset ID")
     to_csg_hub_repo_id = Column(String(100), comment="CSG Hub target repo ID")
@@ -92,6 +94,7 @@ class DataFormatTask(Base):
             "from_csg_hub_repo_id": self.from_csg_hub_repo_id,
             "from_csg_hub_dataset_branch": self.from_csg_hub_dataset_branch,
             "from_data_type": self.from_data_type,
+            "from_file_patterns": json.loads(self.from_file_patterns) if self.from_file_patterns else None,
             "to_csg_hub_dataset_name": self.to_csg_hub_dataset_name,
             "to_csg_hub_dataset_id": self.to_csg_hub_dataset_id,
             "to_csg_hub_repo_id": self.to_csg_hub_repo_id,
