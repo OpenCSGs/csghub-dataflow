@@ -103,6 +103,14 @@ Argo 执行镜像需提前构建并推送到 CSGHub 可访问的镜像仓库，�
     "type": "sql",
     "sql": "select * from table1 where col1 = 'value'"
   },
+  "postgres": {
+    "source": {
+        "table1": ["col1", "col2"],
+        "table2": ["col3", "col4"]
+    },
+    "type": "sql",
+    "sql": "select * from table1 where col1 = 'value'"
+  },
   "mongo": ["table1", "table2"],
   "max_line_json": 10000,
   "csg_hub_dataset_name": "",

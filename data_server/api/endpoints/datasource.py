@@ -222,6 +222,12 @@ async def get_data_source_type_list():
             "name": DataSourceTypeEnum.HIVE.name.capitalize(),
             "title": "Hive系统导入",
             "desc": "高效读取hive系统中存储的数据"
+        },
+        {
+            "id": DataSourceTypeEnum.POSTGRES.value,
+            "name": DataSourceTypeEnum.POSTGRES.name.capitalize(),
+            "title": "关系型数据库(PostgreSQL)",
+            "desc": "批量导入数据库表，支持自定义表、字段"
         }
     ]
     return response_success(data=data_source_types)
