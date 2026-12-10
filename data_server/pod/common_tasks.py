@@ -683,6 +683,17 @@ def run_data_harvesting(task_params: dict):
             stage_dir=stage_dir,
             max_line=extra_config.get("max_line_json", 10000),
         )
+    elif datasource.source_type == DataSourceTypeEnum.POSTGRES.value:
+        postgres_cfg = extra_config.get("postgres", {})
+        _run_sql_or_tables(
+            source_type="postgres",
+            connector=connector,
+            config=postgres_cfg,
+            task_uid=collection_task.task_uid,
+            collection_task=collection_task,
+            stage_dir=stage_dir,
+            max_line=extra_config.get("max_line_json", 10000),
+        )
     elif datasource.source_type == DataSourceTypeEnum.HIVE.value:
         hive_cfg = extra_config.get("hive", {})
         _run_sql_or_tables(
@@ -725,7 +736,7 @@ def run_data_harvesting(task_params: dict):
     if records_count == 0 and not os.listdir(stage_dir):
         raise RuntimeError(
             f"data_harvesting produced no output under {stage_dir}. "
-            "Check mysql.source column names or sql result in datasource extra_config, "
+            "Check source column names or sql result in datasource extra_config, "
             "and collection task logs in DataFlow UI."
         )
     logger.info(
@@ -743,12 +754,14 @@ def run_data_harvesting(task_params: dict):
 
 
 def _run_sql_or_tables(source_type: str, connector, config: dict, task_uid: str, collection_task, stage_dir: str, max_line: int):
+    # MySQL and PostgreSQL connectors share the same row-based read API.
+    row_based = source_type in ("mysql", "postgres")
     use_type = config.get("type", "")
     use_sql = config.get("sql", "")
     if use_type == "sql":
         if not use_sql:
             raise ValueError(f"{source_type} datasource sql is empty")
-        if source_type == "mysql":
+        if row_based:
             mysql_get_table_dataset_by_sql(connector, task_uid, use_sql, collection_task, stage_dir, max_line=max_line)
         else:
             hive_get_table_dataset_by_sql(connector, task_uid, use_sql, collection_task, stage_dir, max_line=max_line)
@@ -758,7 +771,7 @@ def _run_sql_or_tables(source_type: str, connector, config: dict, task_uid: str,
     if not source_tables:
         raise ValueError(f"{source_type} datasource source config is empty")
     total_count = 0
-    if source_type == "mysql":
+    if row_based:
         for table_name in source_tables.keys():
             total_count += connector.get_table_total_count(table_name)
     else:
@@ -775,7 +788,7 @@ def _run_sql_or_tables(source_type: str, connector, config: dict, task_uid: str,
         stage_dir,
     )
     for table_name, config_columns in source_tables.items():
-        if source_type == "mysql":
+        if row_based:
             mysql_get_table_dataset(connector, task_uid, collection_task, table_name, config_columns, stage_dir, max_line=max_line)
         else:
             hive_get_table_dataset(connector, task_uid, collection_task, table_name, config_columns, stage_dir, max_line=max_line)

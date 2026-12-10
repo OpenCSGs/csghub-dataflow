@@ -149,6 +149,7 @@ def _submit_collection_task_to_csghub(
         DataSourceTypeEnum.MONGODB.value: "mongo",
         DataSourceTypeEnum.HIVE.value: "hive",
         DataSourceTypeEnum.FILE.value: "file",
+        DataSourceTypeEnum.POSTGRES.value: "postgres",
     }
     task_params["source_type_name"] = source_type_mapping.get(datasource.source_type, "unknown")
     dag_tasks = build_datasource_dag(flow_id, task_params)
