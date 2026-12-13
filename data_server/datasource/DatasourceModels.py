@@ -12,6 +12,7 @@ class DataSourceTypeEnum(Enum):
     MONGODB = 2  # MONGODB
     FILE = 3  # FILE
     HIVE = 4  # HIVE
+    POSTGRES = 5  # POSTGRESQL
 
 
 class DataSourceStatusEnum(Enum):
