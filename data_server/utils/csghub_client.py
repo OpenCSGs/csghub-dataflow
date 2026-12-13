@@ -531,8 +531,55 @@ def _headers_for_log(headers: dict[str, str]) -> dict[str, str]:
     return out
 
 
+# Credential keys whose values must never be written to logs verbatim.
+# Exact (case-insensitive) match avoids false positives like "tokenization".
+_SENSITIVE_PAYLOAD_KEYS = frozenset({
+    "user_token",
+    "user-token",
+    "token",
+    "access_token",
+    "authorization",
+    "dataflow_internal_token",
+})
+
+
+def _mask_token_value(value: Any) -> str:
+    """Same convention as _headers_for_log: keep a short prefix and the length."""
+    s = str(value)
+    return f"{s[:8]}...<len={len(s)}>" if len(s) > 12 else "***"
+
+
+def _mask_sensitive_payload(obj: Any) -> Any:
+    """Return a deep copy of obj with credential values masked.
+
+    Never mutates the input: the payload passed here is the real request body
+    that still needs to be sent to CSGHub with the original token intact.
+    """
+    if isinstance(obj, dict):
+        return {
+            key: _mask_token_value(value)
+            if isinstance(key, str) and key.lower() in _SENSITIVE_PAYLOAD_KEYS
+            else _mask_sensitive_payload(value)
+            for key, value in obj.items()
+        }
+    if isinstance(obj, list):
+        return [_mask_sensitive_payload(item) for item in obj]
+    if isinstance(obj, str):
+        # dag_tasks[].parameters[].value (task_params) is a JSON-encoded string
+        # that may itself carry tokens, so parse and redact it as well.
+        stripped = obj.strip()
+        if stripped[:1] in ("{", "["):
+            try:
+                parsed = json.loads(stripped)
+            except (ValueError, TypeError):
+                return obj
+            if isinstance(parsed, (dict, list)):
+                return json.dumps(_mask_sensitive_payload(parsed), ensure_ascii=False)
+    return obj
+
+
 def _payload_str_for_log(payload: dict[str, Any], max_len: int = 48000) -> str:
-    s = json.dumps(payload, ensure_ascii=False)
+    s = json.dumps(_mask_sensitive_payload(payload), ensure_ascii=False)
     if len(s) > max_len:
         return s[:max_len] + f"... [truncated, total {len(s)} chars]"
     return s
@@ -548,11 +595,15 @@ def submit_job_to_csghub(
     headers = _build_csghub_headers(user_token=user_token)
 
     logger.info(
-        "CSGHub create job request | url={url} | namespace={ns} | headers={hdr} | payload_json={payload}",
+        "create CSGHub job request | url={url} | namespace={ns} | headers={hdr}",
         url=url,
         ns=namespace,
         hdr=_headers_for_log(headers),
-        payload=_payload_str_for_log(payload),
+        # payload=_payload_str_for_log(payload),
+    )
+    logger.info(
+        "create CSGHub job request payload_json=\n{}",
+        json.dumps(_mask_sensitive_payload(payload), ensure_ascii=False, indent=2),
     )
 
     req = request.Request(url, data=body, headers=headers, method="POST")
