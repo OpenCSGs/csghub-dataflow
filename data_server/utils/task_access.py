@@ -166,14 +166,13 @@ def log_task_list_sql(
 
     extra_parts = ", ".join(f"{k}={v!r}" for k, v in extra.items()) if extra else ""
     logger.info(
-        "[TaskListSQL] {} | user_id={} | isadmin={} | org_uuids={} | filter_ns={}{}\n{}",
+        "[TaskListSQL] {} | user_id={} | isadmin={} | org_uuids={} | filter_ns={}{}",
         label,
         user_id,
         isadmin,
         organization_namespace_uuids,
         namespace_uuid,
-        f" | {extra_parts}" if extra_parts else "",
-        sql_text,
+        f" | {extra_parts}" if extra_parts else ""
     )
 
 

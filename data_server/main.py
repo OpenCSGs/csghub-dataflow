@@ -128,17 +128,18 @@ async def log_requests(request: Request, call_next):
     method = request.method
     client_host = request.client.host if request.client else "unknown"
 
-    logger.info(f"Request: {method} {path}. Client: {client_host}")
-    logger.info(f"Headers: {_mask_headers_for_log(dict(request.headers))}")
+    body_length = 0
 
     if method in ["POST", "PUT"]:
         try:
             body = await request.body()
             if body:
-                logger.info(f"Request Body: {body.decode()}")
+                # logger.info(f"Request Body: {body.decode()}")
+                body_length = len(body)
         except Exception as e:
             logger.warning(f"Could not read request body: {e}")
-    
+
+    logger.info(f"Client: {client_host}. Request: {method} {path}. Headers: {_mask_headers_for_log(dict(request.headers))}. Body Length: {body_length}")
 
     response = await call_next(request)
     
