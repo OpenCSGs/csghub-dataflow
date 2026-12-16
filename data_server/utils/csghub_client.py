@@ -479,6 +479,7 @@ def build_csghub_payload(
     resource_name: str | None = None,
     repo_ids: list[str] | None = None,
     storage_size: str | None = None,
+    priority_tier_id: int | None = None,
 ) -> dict[str, Any]:
     template_name = build_container_template_name(job_id)
     template = _build_template_definition(template_name)
@@ -517,6 +518,12 @@ def build_csghub_payload(
 
     if repo_ids:
         payload["repo_ids"] = repo_ids
+
+    # The server resolves this tier into an Argo priority; a client-sent
+    # `priority` would be overwritten. Keep omitempty semantics: only send the
+    # field when a tier was actually selected at creation time.
+    if priority_tier_id is not None:
+        payload["priority_tier_id"] = priority_tier_id
 
     return payload
 
