@@ -560,6 +560,7 @@ def _submit_job_to_csghub(
         storage_size=getattr(job, "storage_size", None),
         repo_ids=collect_repo_ids(job.repo_id, getattr(job, "export_repo_id", None)),
         dag_tasks=dag_tasks,
+        priority_tier_id=getattr(job_cfg, "priority_tier_id", None) if job_cfg is not None else None,
     )
     job.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(

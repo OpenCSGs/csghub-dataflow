@@ -65,6 +65,7 @@ def _submit_formatify_task_to_csghub(
     task_run_time: str | None = None,
     use_streaming: bool | None = None,
     chunk_size: int | None = None,
+    priority_tier_id: int | None = None,
 ):
     flow_id = build_job_flow_id("formatify", formatify_task.id)
     formatify_task.flow_id = flow_id
@@ -94,6 +95,7 @@ def _submit_formatify_task_to_csghub(
             formatify_task.from_csg_hub_repo_id,
         ),
         dag_tasks=dag_tasks,
+        priority_tier_id=priority_tier_id,
     )
     formatify_task.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(
@@ -178,6 +180,7 @@ def create_formatify_task(
             user_name=user_name,
             use_streaming=use_streaming,
             chunk_size=chunk_size,
+            priority_tier_id=getattr(dataFormatTask, "priority_tier_id", None),
         )
         data_format_task_db.task_status = DataFormatTaskStatusEnum.WAITING.value
     except Exception as e:

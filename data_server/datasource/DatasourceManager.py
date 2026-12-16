@@ -99,6 +99,7 @@ def _submit_collection_task_to_csghub(
     user_token: str | None,
     namespace: str,
     user_name: str | None = None,
+    priority_tier_id: int | None = None,
 ):
     flow_id = build_job_flow_id("datasource", collection_task.id)
     collection_task.flow_id = flow_id
@@ -163,6 +164,7 @@ def _submit_collection_task_to_csghub(
         or getattr(datasource, "storage_size", None),
         repo_ids=collect_repo_ids(extra_config=datasource.extra_config),
         dag_tasks=dag_tasks,
+        priority_tier_id=priority_tier_id,
     )
     collection_task.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(
@@ -262,6 +264,7 @@ def create_data_source(
                 user_token,
                 namespace_uuid,
                 user_name=user_name,
+                priority_tier_id=getattr(datasource, "priority_tier_id", None),
             )
             collection_task.task_status = DataSourceTaskStatusEnum.WAITING.value
         except Exception as e:
