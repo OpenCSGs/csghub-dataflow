@@ -20,6 +20,7 @@ exclude_fields_config = [
     "resource_name",
     "storage_size",
     "priority_tier_id",
+    "priority",
     "namespace_uuid",
     "namespace_type",
     "task_scope",

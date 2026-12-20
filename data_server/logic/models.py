@@ -188,6 +188,7 @@ class Recipe(BaseModelExtended):
     resource_name: Optional[str] = None
     storage_size: Optional[str] = None
     priority_tier_id: Optional[int] = None
+    priority: Optional[int] = None
     namespace_uuid: Optional[str] = None
     namespace_type: str = "personal"
 
@@ -283,6 +284,7 @@ class Tool(BaseModel):
     resource_name: Optional[str] = None
     storage_size: Optional[str] = None
     priority_tier_id: Optional[int] = None
+    priority: Optional[int] = None
     namespace_uuid: Optional[str] = None
     namespace_type: str = "personal"
 

@@ -33,6 +33,7 @@ from data_server.utils.csghub_client import (
     resolve_csghub_remote_job_id,
 )
 from data_server.utils.job_work_dir import init_local_job_work_dir
+from data_server.datasource.DatasourceManager import apply_priority_fields
 from data_server.utils.task_access import (
     apply_task_list_scope,
     attach_can_delete,
@@ -137,6 +138,10 @@ def _sync_job_fields_from_tool_config(job: Job, config: dict) -> None:
         job.resource_name = config["resource_name"]
     if config.get("storage_size") and not getattr(job, "storage_size", None):
         job.storage_size = config["storage_size"]
+    if config.get("priority_tier_id") is not None and getattr(job, "priority_tier_id", None) is None:
+        apply_priority_fields(job, priority_tier_id=config.get("priority_tier_id"))
+    if config.get("priority") is not None and getattr(job, "priority", None) is None:
+        apply_priority_fields(job, priority=config.get("priority"))
 
 
 def _ensure_tool_job_config_ready(job: Job, job_cfg=None) -> dict:
@@ -551,6 +556,11 @@ def _submit_job_to_csghub(
     if not job_desc:
         config = _normalize_job_config(job, job_cfg=job_cfg)
         job_desc = (config.get("description") if config else None) or job.job_name
+    apply_priority_fields(
+        job,
+        priority_tier_id=getattr(job_cfg, "priority_tier_id", None) if job_cfg is not None else None,
+        priority=getattr(job_cfg, "priority", None) if job_cfg is not None else None,
+    )
     payload = build_csghub_payload(
         job_id=resolved_flow_id,
         job_name=job.job_name,
@@ -560,7 +570,7 @@ def _submit_job_to_csghub(
         storage_size=getattr(job, "storage_size", None),
         repo_ids=collect_repo_ids(job.repo_id, getattr(job, "export_repo_id", None)),
         dag_tasks=dag_tasks,
-        priority_tier_id=getattr(job_cfg, "priority_tier_id", None) if job_cfg is not None else None,
+        priority_tier_id=getattr(job, "priority_tier_id", None),
     )
     job.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(
@@ -630,6 +640,8 @@ def create_new_job(
               resource_id=job_cfg.resource_id,
               resource_name=job_cfg.resource_name,
               storage_size=getattr(job_cfg, "storage_size", None),
+              priority_tier_id=getattr(job_cfg, "priority_tier_id", None),
+              priority=getattr(job_cfg, "priority", None),
               namespace_uuid=nu,
               namespace_type=nt,
               yaml_config=tool_yaml_config,
@@ -690,6 +702,8 @@ def create_pipline_new_job(
               cluster_id=job_cfg.cluster_id, cluster_name=job_cfg.cluster_name,
               resource_id=job_cfg.resource_id, resource_name=job_cfg.resource_name,
               storage_size=getattr(job_cfg, "storage_size", None),
+              priority_tier_id=getattr(job_cfg, "priority_tier_id", None),
+              priority=getattr(job_cfg, "priority", None),
               namespace_uuid=nu,
               namespace_type=nt)
 

@@ -74,6 +74,8 @@ class ShowJob(JobBase):
     resource_id: Optional[int] = None
     resource_name: Optional[str] = None
     storage_size: Optional[str] = None
+    priority_tier_id: Optional[int] = None
+    priority: Optional[int] = None
     csghub_job_id: Optional[str] = None
     csghub_status: Optional[str] = None
     uuid: Optional[str] = None

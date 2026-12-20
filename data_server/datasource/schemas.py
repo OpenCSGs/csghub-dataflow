@@ -26,6 +26,7 @@ class DataSourceBase(BaseModel):
     resource_name: Optional[str] = None
     storage_size: Optional[str] = None
     priority_tier_id: Optional[int] = None
+    priority: Optional[int] = None
     namespace_uuid: Optional[str] = None
     namespace_type: Optional[str] = "personal"
 
@@ -118,6 +119,8 @@ class CollectionTaskResponse(BaseModel):
     start_run_at: Optional[datetime] = None
     csg_hub_server_branch: Optional[str] = None
     end_run_at: Optional[datetime] = None
+    priority_tier_id: Optional[int] = None
+    priority: Optional[int] = None
     datasource: Optional[Dict] = None
 
     class Config:

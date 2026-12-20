@@ -18,7 +18,10 @@ from data_server.utils.csghub_client import (
     resolve_csghub_remote_job_id,
 )
 from data_server.utils.csghub_namespace import parse_namespace_fields
-from data_server.datasource.DatasourceManager import apply_cluster_resource_fields
+from data_server.datasource.DatasourceManager import (
+    apply_cluster_resource_fields,
+    apply_priority_fields,
+)
 from data_server.utils.csghub_namespace import NAMESPACE_TYPE_ORGANIZATION
 from data_server.utils.task_access import (
     apply_task_list_scope,
@@ -66,7 +69,13 @@ def _submit_formatify_task_to_csghub(
     use_streaming: bool | None = None,
     chunk_size: int | None = None,
     priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
+    apply_priority_fields(
+        formatify_task,
+        priority_tier_id=priority_tier_id,
+        priority=priority,
+    )
     flow_id = build_job_flow_id("formatify", formatify_task.id)
     formatify_task.flow_id = flow_id
     task_params = formatify_task.to_dict()
@@ -95,7 +104,7 @@ def _submit_formatify_task_to_csghub(
             formatify_task.from_csg_hub_repo_id,
         ),
         dag_tasks=dag_tasks,
-        priority_tier_id=priority_tier_id,
+        priority_tier_id=getattr(formatify_task, "priority_tier_id", None),
     )
     formatify_task.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(
@@ -159,6 +168,8 @@ def create_formatify_task(
                                          resource_id=dataFormatTask.resource_id,
                                          resource_name=dataFormatTask.resource_name,
                                          storage_size=dataFormatTask.storage_size,
+                                         priority_tier_id=getattr(dataFormatTask, "priority_tier_id", None),
+                                         priority=getattr(dataFormatTask, "priority", None),
                                          task_uid=task_uid,
                                          task_status=DataFormatTaskStatusEnum.WAITING.value,
                                          owner_id=user_id,
@@ -181,6 +192,7 @@ def create_formatify_task(
             use_streaming=use_streaming,
             chunk_size=chunk_size,
             priority_tier_id=getattr(dataFormatTask, "priority_tier_id", None),
+            priority=getattr(dataFormatTask, "priority", None),
         )
         data_format_task_db.task_status = DataFormatTaskStatusEnum.WAITING.value
     except Exception as e:
@@ -412,6 +424,8 @@ def _copy_formatify_task(source: DataFormatTask) -> DataFormatTask:
         resource_id=source.resource_id,
         resource_name=source.resource_name,
         storage_size=getattr(source, "storage_size", None),
+        priority_tier_id=getattr(source, "priority_tier_id", None),
+        priority=getattr(source, "priority", None),
         task_uid=task_uid,
         task_status=DataFormatTaskStatusEnum.WAITING.value,
         owner_id=source.owner_id,
@@ -430,6 +444,8 @@ def execute_formatify_task(
     task_run_time: str | None = None,
     use_streaming: bool | None = None,
     chunk_size: int | None = None,
+    priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
     """Waiting and not yet submitted to CSGHub: first submit this record."""
     try:
@@ -439,6 +455,11 @@ def execute_formatify_task(
         )
         formatify_task.namespace_uuid = nu
         formatify_task.namespace_type = nt
+        apply_priority_fields(
+            formatify_task,
+            priority_tier_id=priority_tier_id,
+            priority=priority,
+        )
         _submit_formatify_task_to_csghub(
             db_session,
             formatify_task,
@@ -448,6 +469,8 @@ def execute_formatify_task(
             task_run_time=task_run_time,
             use_streaming=use_streaming,
             chunk_size=chunk_size,
+            priority_tier_id=getattr(formatify_task, "priority_tier_id", None),
+            priority=getattr(formatify_task, "priority", None),
         )
         formatify_task.task_status = DataFormatTaskStatusEnum.WAITING.value
         db_session.commit()
@@ -467,6 +490,8 @@ def execute_new_formatify_task(
     task_run_time: str | None = None,
     use_streaming: bool | None = None,
     chunk_size: int | None = None,
+    priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
     """List "Execute": copy new task and submit to CSGHub; do not re-run old record."""
     try:
@@ -477,6 +502,11 @@ def execute_new_formatify_task(
         new_task = _copy_formatify_task(source_task)
         new_task.namespace_uuid = nu
         new_task.namespace_type = nt
+        apply_priority_fields(
+            new_task,
+            priority_tier_id=priority_tier_id,
+            priority=priority,
+        )
         db_session.add(new_task)
         db_session.commit()
         try:
@@ -489,6 +519,8 @@ def execute_new_formatify_task(
                 task_run_time=task_run_time,
                 use_streaming=use_streaming,
                 chunk_size=chunk_size,
+                priority_tier_id=getattr(new_task, "priority_tier_id", None),
+                priority=getattr(new_task, "priority", None),
             )
             new_task.task_status = DataFormatTaskStatusEnum.WAITING.value
             db_session.commit()

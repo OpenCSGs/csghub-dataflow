@@ -34,6 +34,8 @@ class CSGHubStatusCallbackRequest(CSGHubStatusIdentityRequest):
     status: str
     message: str | None = None
     detail: Any | None = None
+    priority: int | None = None
+    priority_tier_id: int | None = None
 
 
 @router.post("/status/callback", response_model=dict)
@@ -53,6 +55,8 @@ async def sync_csghub_status_callback(
             csghub_job_id=payload.csghub_job_id,
             status=payload.status,
             callback_payload=payload.model_dump(by_alias=True, exclude_none=True),
+            priority=payload.priority,
+            priority_tier_id=payload.priority_tier_id,
         )
         return response_success(data=result)
     except ValueError as exc:

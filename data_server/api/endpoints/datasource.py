@@ -487,6 +487,8 @@ async def datasource_run_task(datasource_id: int,
         user_token,
         getattr(datasource, "namespace_uuid", None),
         getattr(datasource, "namespace_type", None),
+        priority_tier_id=data.get("priority_tier_id"),
+        priority=data.get("priority"),
     )
     if result:
         return response_success(data="任务执行成功")
@@ -778,6 +780,13 @@ async def run_task(task_id: int,
             )
         db.commit()
 
+        priority_tier_id = data.get("priority_tier_id")
+        if priority_tier_id is None:
+            priority_tier_id = getattr(collection_task, "priority_tier_id", None)
+        priority = data.get("priority")
+        if priority is None:
+            priority = getattr(collection_task, "priority", None)
+
         if collection_task.task_status == DataSourceTaskStatusEnum.WAITING.value:
             if collection_task.csghub_job_id:
                 return response_fail(msg="任务已在等待执行，无需重复提交")
@@ -788,6 +797,8 @@ async def run_task(task_id: int,
                 user_token,
                 data.get("namespace_uuid") or collection_task.namespace_uuid,
                 data.get("namespace_type") or collection_task.namespace_type,
+                priority_tier_id=priority_tier_id,
+                priority=priority,
             )
         else:
             datasource = collection_task.datasource
@@ -800,6 +811,8 @@ async def run_task(task_id: int,
                 user_token,
                 data.get("namespace_uuid") or datasource.namespace_uuid,
                 data.get("namespace_type") or datasource.namespace_type,
+                priority_tier_id=priority_tier_id,
+                priority=priority,
             )
         if result:
             return response_success(data="任务执行成功")

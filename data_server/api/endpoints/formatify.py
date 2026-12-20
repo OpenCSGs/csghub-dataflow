@@ -410,6 +410,8 @@ async def run_formatify_task(
         db.commit()
 
         task_run_time = data.get("task_run_time")
+        priority_tier_id = data.get("priority_tier_id")
+        priority = data.get("priority")
 
         if formatify_task.task_status == DataFormatTaskStatusEnum.WAITING.value:
             if formatify_task.csghub_job_id:
@@ -420,6 +422,8 @@ async def run_formatify_task(
                 user_name,
                 user_token,
                 task_run_time=task_run_time,
+                priority_tier_id=priority_tier_id,
+                priority=priority,
             )
         elif formatify_task.task_status in (
             DataFormatTaskStatusEnum.COMPLETED.value,
@@ -432,6 +436,8 @@ async def run_formatify_task(
                 user_name,
                 user_token,
                 task_run_time=task_run_time,
+                priority_tier_id=priority_tier_id,
+                priority=priority,
             )
         else:
             return response_fail(msg="当前状态不支持执行")
