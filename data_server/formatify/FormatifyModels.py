@@ -71,6 +71,8 @@ class DataFormatTask(Base):
     resource_id = Column(Integer, comment="Resource ID selected when submitting to CSGHub")
     resource_name = Column(String(255), comment="Resource name selected when submitting to CSGHub")
     storage_size = Column(String(32), comment="Work volume storage size, e.g. 4Gi")
+    priority_tier_id = Column(Integer, comment="Priority tier id selected when submitting to CSGHub")
+    priority = Column(Integer, comment="Priority value resolved from the selected tier")
     csghub_job_id = Column(String(100), comment="Job ID returned by CSGHub")
     csghub_status = Column(String(100), comment="Task status on CSGHub side")
     csghub_request_payload = Column(Text, comment="Request body for CSGHub task creation")
@@ -119,6 +121,8 @@ class DataFormatTask(Base):
             "resource_id": self.resource_id,
             "resource_name": self.resource_name,
             "storage_size": getattr(self, "storage_size", None),
+            "priority_tier_id": getattr(self, "priority_tier_id", None),
+            "priority": getattr(self, "priority", None),
             "csghub_job_id": self.csghub_job_id,
             "csghub_status": self.csghub_status,
             "start_run_at": self.start_run_at,

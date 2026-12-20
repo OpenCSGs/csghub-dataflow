@@ -947,6 +947,19 @@ def parse_platform_dag_tasks(dag_tasks_raw: Any) -> list[dict[str, Any]]:
     return items
 
 
+def _parse_optional_int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:
+            return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def parse_platform_job_query_response(response: Any) -> dict[str, Any]:
     """
     Parse platform GET job response: { msg, data: { status, dag_tasks, argo_task_id, ... } }.
@@ -973,6 +986,8 @@ def parse_platform_job_query_response(response: Any) -> dict[str, Any]:
         "argo_task_id": body.get("argo_task_id"),
         "csghub_job_id": body.get("argo_task_id") or body.get("job_id"),
         "job_name": body.get("job_name"),
+        "priority": _parse_optional_int(body.get("priority")),
+        "priority_tier_id": _parse_optional_int(body.get("priority_tier_id")),
         "subtask_items": subtask_items,
         "raw": body,
     }

@@ -423,6 +423,8 @@ def sync_csghub_main_task_status(
     status: str,
     callback_payload: dict | None = None,
     user_token: str | None = None,
+    priority: int | None = None,
+    priority_tier_id: int | None = None,
 ) -> dict:
     if not flow_id and not csghub_job_id:
         raise ValueError("flow_id 和 csghub_job_id 不能同时为空")
@@ -437,6 +439,10 @@ def sync_csghub_main_task_status(
     now = datetime.now()
 
     entity.csghub_status = current_status
+    if priority is not None and hasattr(entity, "priority"):
+        entity.priority = priority
+    if priority_tier_id is not None and hasattr(entity, "priority_tier_id"):
+        entity.priority_tier_id = priority_tier_id
     if hasattr(entity, "csghub_response_payload"):
         entity.csghub_response_payload = _append_callback_payload(
             getattr(entity, "csghub_response_payload", None),
@@ -576,6 +582,8 @@ def sync_csghub_main_task_status_by_query(
         status=status,
         callback_payload=response,
         user_token=user_token,
+        priority=parsed.get("priority"),
+        priority_tier_id=parsed.get("priority_tier_id"),
     )
     result["query_response"] = response
     result["query_source"] = "platform"

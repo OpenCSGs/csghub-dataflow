@@ -16,7 +16,10 @@ from data_server.schemas.responses import (
     JobsResponse, JobListResponse, JOB_STATUS,
     response_success, response_fail, response_fail400
 )
-from data_server.datasource.DatasourceManager import apply_cluster_resource_fields
+from data_server.datasource.DatasourceManager import (
+    apply_cluster_resource_fields,
+    apply_priority_fields,
+)
 from data_server.job.JobsManager import (
     list_jobs, retreive_job, get_job_data, create_new_job, delete_job_by_id,
     search_job, retreive_log, parse_yaml_config, create_pipline_new_job, stop_pipline_task,
@@ -621,6 +624,11 @@ async def run_pipline_job(
             resource_name=data.get("resource_name"),
             space_resource_id=data.get("space_resource_id"),
             storage_size=data.get("storage_size"),
+        )
+        apply_priority_fields(
+            job,
+            priority_tier_id=data.get("priority_tier_id"),
+            priority=data.get("priority"),
         )
 
         processing_mode = data.get("processing_mode")

@@ -63,6 +63,20 @@ def apply_cluster_resource_fields(
         target.storage_size = normalize_storage_size(storage_size)
 
 
+def apply_priority_fields(target, *, priority_tier_id=None, priority=None):
+    """Apply selected job priority id/value to CollectionTask, DataFormatTask, or Job."""
+    if priority_tier_id is not None and str(priority_tier_id).strip() != "":
+        try:
+            target.priority_tier_id = int(priority_tier_id)
+        except (TypeError, ValueError):
+            pass
+    if priority is not None and str(priority).strip() != "":
+        try:
+            target.priority = int(priority)
+        except (TypeError, ValueError):
+            pass
+
+
 def _mark_collection_task_failed(
     collection_task: CollectionTask,
     error: Exception | str | None = None,
@@ -100,7 +114,13 @@ def _submit_collection_task_to_csghub(
     namespace: str,
     user_name: str | None = None,
     priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
+    apply_priority_fields(
+        collection_task,
+        priority_tier_id=priority_tier_id,
+        priority=priority,
+    )
     flow_id = build_job_flow_id("datasource", collection_task.id)
     collection_task.flow_id = flow_id
     extra_config = datasource.extra_config or {}
@@ -164,7 +184,7 @@ def _submit_collection_task_to_csghub(
         or getattr(datasource, "storage_size", None),
         repo_ids=collect_repo_ids(extra_config=datasource.extra_config),
         dag_tasks=dag_tasks,
-        priority_tier_id=priority_tier_id,
+        priority_tier_id=getattr(collection_task, "priority_tier_id", None),
     )
     collection_task.csghub_request_payload = json.dumps(payload, ensure_ascii=False)
     response = submit_job_to_csghub(
@@ -248,6 +268,8 @@ def create_data_source(
                                          resource_id=data_source_db.resource_id,
                                          resource_name=data_source_db.resource_name,
                                          storage_size=data_source_db.storage_size,
+                                         priority_tier_id=getattr(datasource, "priority_tier_id", None),
+                                         priority=getattr(datasource, "priority", None),
                                          owner_id=user_id,
                                          owner_org_id=owner_org_id,
                                          owner_org_name=owner_org_name,
@@ -265,6 +287,7 @@ def create_data_source(
                 namespace_uuid,
                 user_name=user_name,
                 priority_tier_id=getattr(datasource, "priority_tier_id", None),
+                priority=getattr(datasource, "priority", None),
             )
             collection_task.task_status = DataSourceTaskStatusEnum.WAITING.value
         except Exception as e:
@@ -638,6 +661,8 @@ def execute_collection_task(
     user_token: str,
     namespace_uuid: str,
     namespace_type: str,
+    priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
     """
     Execute a task
@@ -655,6 +680,11 @@ def execute_collection_task(
         nu, nt = parse_namespace_fields(namespace_uuid=namespace_uuid, namespace_type=namespace_type)
         collection_task.namespace_uuid = nu
         collection_task.namespace_type = nt
+        apply_priority_fields(
+            collection_task,
+            priority_tier_id=priority_tier_id,
+            priority=priority,
+        )
         _submit_collection_task_to_csghub(
             db_session,
             collection_task,
@@ -662,6 +692,8 @@ def execute_collection_task(
             user_token,
             nu,
             user_name=user_name,
+            priority_tier_id=getattr(collection_task, "priority_tier_id", None),
+            priority=getattr(collection_task, "priority", None),
         )
         collection_task.task_status = DataSourceTaskStatusEnum.WAITING.value
         db_session.commit()
@@ -720,6 +752,8 @@ def execute_new_collection_task(
     user_token: str,
     namespace_uuid: str,
     namespace_type: str,
+    priority_tier_id: int | None = None,
+    priority: int | None = None,
 ):
     """
     Execute a task
@@ -752,6 +786,11 @@ def execute_new_collection_task(
                                          owner_org_name=datasource.owner_org_name,
                                          namespace_uuid=nu,
                                          namespace_type=nt)
+        apply_priority_fields(
+            collection_task,
+            priority_tier_id=priority_tier_id,
+            priority=priority,
+        )
         db_session.add(collection_task)
         db_session.commit()
         try:
@@ -762,6 +801,8 @@ def execute_new_collection_task(
                 user_token,
                 nu,
                 user_name=user_name,
+                priority_tier_id=getattr(collection_task, "priority_tier_id", None),
+                priority=getattr(collection_task, "priority", None),
             )
             collection_task.task_status = DataSourceTaskStatusEnum.WAITING.value
             db_session.commit()

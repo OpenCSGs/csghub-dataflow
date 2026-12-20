@@ -141,6 +141,8 @@ class CollectionTask(Base):
     resource_id = Column(Integer, comment="Resource ID selected when submitting to CSGHub")
     resource_name = Column(String(255), comment="Resource name selected when submitting to CSGHub")
     storage_size = Column(String(32), comment="Work volume storage size, e.g. 4Gi")
+    priority_tier_id = Column(Integer, comment="Priority tier id selected when submitting to CSGHub")
+    priority = Column(Integer, comment="Priority value resolved from the selected tier")
     owner_id = Column(Integer, comment="User ID who triggered the task")
     owner_org_id = Column(String(255), comment="Organization ID who triggered the task")
     owner_org_name = Column(String(255), comment="Organization name who triggered the task")
@@ -170,6 +172,8 @@ class CollectionTask(Base):
             "resource_id": self.resource_id,
             "resource_name": self.resource_name,
             "storage_size": getattr(self, "storage_size", None),
+            "priority_tier_id": getattr(self, "priority_tier_id", None),
+            "priority": getattr(self, "priority", None),
             "owner_id": self.owner_id,
             "owner_org_id": self.owner_org_id,
             "owner_org_name": self.owner_org_name,
