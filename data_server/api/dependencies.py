@@ -1,44 +1,31 @@
-
-from typing import Annotated, Dict
+import re
+from typing import Annotated
 
 from fastapi import Header, HTTPException, status
 
-from data_server.utils.jwt_utils import JWTDecodeError, parse_jwt_token
+
+# CSGHub user IDs are nanoids, not RFC 4122 UUIDs. Allow the nanoid alphabet
+# (letters, digits, '-' and '_') while bounding the header value length.
+_USER_UUID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-async def get_validated_token_payload(
-    authorization: Annotated[str | None, Header(alias="Authorization")] = None
-) -> Dict:
-
-    if not authorization:
+async def get_user_uuid(
+    user_uuid: Annotated[str | None, Header(alias="User-UUID")] = None,
+) -> str:
+    value = (user_uuid or "").strip()
+    if not value:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authorization header is missing",
-            headers={"WWW-Authenticate": "Bearer"},
+            detail="User-UUID header is missing",
         )
 
-    try:
-        token_info = parse_jwt_token(authorization)
-    except JWTDecodeError as e:
+    if not _USER_UUID_PATTERN.fullmatch(value):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid token: {e}",
-            headers={"WWW-Authenticate": "Bearer"},
+            detail=(
+                "Invalid User-UUID header: expected 1-64 characters "
+                "using letters, digits, '-' or '_'"
+            ),
         )
 
-    if token_info.get("is_expired"):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    payload = token_info.get("payload")
-    if not payload:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token payload is missing",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    return payload
+    return value
