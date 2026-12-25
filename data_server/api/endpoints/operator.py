@@ -1,6 +1,6 @@
 from fastapi import FastAPI, APIRouter, Depends, HTTPException, Query, Path as FPath, Header, UploadFile, File
 from sqlalchemy.orm import Session
-from typing import List, Dict, Any, Optional, Annotated
+from typing import List, Any, Optional, Annotated
 import base64
 import os
 from pathlib import Path
@@ -20,7 +20,7 @@ from data_server.operator.schemas import (
     OperatorResponse, OperatorConfigSelectOptionsResponse
 )
 from ...schemas.responses import response_success, response_fail
-from ...api.dependencies import get_validated_token_payload
+from ...api.dependencies import get_user_uuid
 
 app = FastAPI(title="operator-API")
 router = APIRouter()
@@ -200,7 +200,7 @@ def get_operators_grouped_by_type_api(
 # find_operator_by_uuid_orgs
 @router.get("/types/grouped-by-condition", summary="根据算子分类和权限返回算子数据")
 def get_operators_grouped_by_condition_api(
-    payload: Dict = Depends(get_validated_token_payload),
+    user_uuid: str = Depends(get_user_uuid),
     db: Session = Depends(get_sync_session),
     full_path: Optional[str] = Query(default=None, description="当前用户对应的组织名称, 多个用逗号隔开")
 ):
@@ -212,11 +212,7 @@ def get_operators_grouped_by_condition_api(
         else:
             paths = []
 
-        user_id = payload.get("uuid")
-        if not user_id:
-            return response_fail("Token中缺少用户信息 (uuid)")
-
-        grouped_operators = get_operators_grouped_by_condition(db, user_id, paths)
+        grouped_operators = get_operators_grouped_by_condition(db, user_uuid, paths)
         project_root = get_project_root()
         for group in grouped_operators:
             for op in group['list']:
