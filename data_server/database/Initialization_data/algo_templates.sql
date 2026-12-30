@@ -104,7 +104,7 @@ process:
         operator_id: 59
         config_name: auth_token
         config_type: input
-        is_required: false
+        is_required: true
         is_spinner: false
         final_value: ''''
         display_name: 身份验证令牌
@@ -787,7 +787,7 @@ process:
         config_name: auth_token
         config_type: input
         config_description: The Usage Token of the Model
-        is_required: false
+        is_required: true
         is_spinner: false
         final_value: ''''
         display_name: 授权令牌
@@ -1720,7 +1720,7 @@ process:
         operator_id: 21
         config_name: auth_token
         config_type: input
-        is_required: false
+        is_required: true
         is_spinner: false
         final_value: ''''
         display_name: 授权令牌
