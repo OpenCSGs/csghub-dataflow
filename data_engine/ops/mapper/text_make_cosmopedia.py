@@ -25,6 +25,8 @@ class MakeCosmopediaMapper(Mapper):
         self.model_url = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
         self.model = 'qwen-plus'
         self.auth_token = auth_token
+        if not self.auth_token:
+            raise ValueError("auth_token is required")
         self.content = '''网页摘录："{web_text}"。
 以 WikiHow 的风格写一篇长而非常详细的教程，教程与此网页摘录有相关性。
 教程中需要包括对每个步骤的深入解释以及它如何帮助实现预期结果。你可以自由补充其他相关知识。

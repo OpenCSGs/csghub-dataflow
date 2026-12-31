@@ -242,7 +242,10 @@ class TestAuthTokenRequiredInitData(unittest.TestCase):
 
     def test_make_cosmopedia_mapper_keeps_auth_token(self):
         mapper_cls = _load_cosmopedia_mapper_class()
-        self.assertEqual(mapper_cls().auth_token, "")
+        with self.assertRaises(ValueError):
+            mapper_cls()
+        with self.assertRaises(ValueError):
+            mapper_cls(auth_token="")
         self.assertEqual(mapper_cls(auth_token="test-token").auth_token, "test-token")
 
     def test_cosmopedia_tools_have_no_hardcoded_credentials(self):

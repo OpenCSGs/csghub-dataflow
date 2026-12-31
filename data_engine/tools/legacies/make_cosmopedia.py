@@ -33,11 +33,10 @@ def main(src_dir, target_dir, suffixes=[], num_proc=1,
     formatter = load_formatter(src_dir, text_keys=['text', 'title'], suffixes=suffixes)
     
     # Create operator instance
-    op = MakeCosmopediaMapper()
+    op = MakeCosmopediaMapper(auth_token=auth_token)
     op.web_text_max_len = web_text_max_len
     op.model_url = model_url
     op.model = model
-    op.auth_token = auth_token
     op.content = content
     
     # Validate processing_mode
