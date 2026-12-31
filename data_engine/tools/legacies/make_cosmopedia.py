@@ -16,7 +16,7 @@ from data_engine.utils.constant import Fields, StatsKeys
 
 def main(src_dir, target_dir, suffixes=[], num_proc=1,
          web_text_max_len=800, model_url="https://euqnoct5ophc.space.opencsg.com/v1/chat/completions",
-         model="THUDM/LongWriter-glm4-9b", auth_token="9acc3ea387b5479607bdeb5386af6e3483fbf070",
+         model="THUDM/LongWriter-glm4-9b", auth_token="",
          content='''网页摘录："{web_text}"。
 以 WikiHow 的风格写一篇长而非常详细的教程，教程与此网页摘录有相关性。
 教程中需要包括对每个步骤的深入解释以及它如何帮助实现预期结果。你可以自由补充其他相关知识。

@@ -19,6 +19,12 @@ INITIALIZER_PY = REPO_ROOT / "data_server" / "database" / "initializer.py"
 COSMOPEDIA_MAPPER_PY = (
     REPO_ROOT / "data_engine" / "ops" / "mapper" / "text_make_cosmopedia.py"
 )
+COSMOPEDIA_PREPROCESS_PY = (
+    REPO_ROOT / "data_engine" / "tools" / "preprocess" / "make_cosmopedia_preprocess.py"
+)
+LEGACY_COSMOPEDIA_PY = (
+    REPO_ROOT / "data_engine" / "tools" / "legacies" / "make_cosmopedia.py"
+)
 
 EXPECTED_REQUIRED_AUTH_TOKENS = {
     (159, 11),  # extract_qa_mapper
@@ -30,8 +36,9 @@ EXPECTED_REQUIRED_AUTH_TOKENS = {
     (136, 56),  # make_cosmopedia_mapper
 }
 
-# make_cosmopedia_mapper still ships a legacy default token; tracked separately.
-KNOWN_HARDCODED_AUTH_TOKEN_DEFAULTS = {(136, 56)}
+CREDENTIAL_LITERAL_RE = re.compile(
+    r"(?:[0-9a-fA-F]{32,}|sk-[A-Za-z0-9_-]{16,})"
+)
 
 MIN_INIT_DATA_VERSION = (1, 0, 5)
 
@@ -184,8 +191,6 @@ class TestAuthTokenRequiredInitData(unittest.TestCase):
         }
         self.assertEqual(set(auth_token_rows), EXPECTED_REQUIRED_AUTH_TOKENS)
         for key, row in auth_token_rows.items():
-            if key in KNOWN_HARDCODED_AUTH_TOKEN_DEFAULTS:
-                continue
             self.assertIn(
                 row["default_value"],
                 (None, ""),
@@ -239,6 +244,40 @@ class TestAuthTokenRequiredInitData(unittest.TestCase):
         mapper_cls = _load_cosmopedia_mapper_class()
         self.assertEqual(mapper_cls().auth_token, "")
         self.assertEqual(mapper_cls(auth_token="test-token").auth_token, "test-token")
+
+    def test_cosmopedia_tools_have_no_hardcoded_credentials(self):
+        for path in (COSMOPEDIA_PREPROCESS_PY, LEGACY_COSMOPEDIA_PY):
+            tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    self.assertIsNone(
+                        CREDENTIAL_LITERAL_RE.fullmatch(node.value),
+                        f"{path.relative_to(REPO_ROOT)}:{node.lineno} "
+                        "must not contain a hardcoded credential literal",
+                    )
+
+    def test_legacy_cosmopedia_auth_token_default_is_empty(self):
+        tree = ast.parse(
+            LEGACY_COSMOPEDIA_PY.read_text(encoding="utf-8"),
+            filename=str(LEGACY_COSMOPEDIA_PY),
+        )
+        main_fn = next(
+            node
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef) and node.name == "main"
+        )
+        positional_args = main_fn.args.args
+        defaults = main_fn.args.defaults
+        arg_defaults = dict(
+            zip(
+                [arg.arg for arg in positional_args[len(positional_args) - len(defaults):]],
+                defaults,
+            )
+        )
+        auth_token_default = arg_defaults.get("auth_token")
+        if auth_token_default is not None:
+            self.assertIsInstance(auth_token_default, ast.Constant)
+            self.assertIn(auth_token_default.value, (None, ""))
 
     def test_parse_insert_rows_handles_sql_quoting_and_multiline(self):
         sql = (

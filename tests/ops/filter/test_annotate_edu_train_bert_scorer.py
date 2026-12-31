@@ -33,7 +33,6 @@ class AnnotateEduTrainBertScorer(Filter):
         sample[score_field] = 0
 
         url = "https://esupw2o6m6f4.space.opencsg.com/rerank"
-        # auth_token = "9acc3ea387b5479607bdeb5386af6e3483fbf070"
         data = {
             "query": "What is Deep Learning?",
             "raw_scores": False,
