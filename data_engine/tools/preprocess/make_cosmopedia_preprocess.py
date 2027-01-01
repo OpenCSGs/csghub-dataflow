@@ -27,7 +27,7 @@ class makeCosmopediaPreprocessInternal(TOOL):
             "THUDM/LongWriter-glm4-9b")
         self.auth_token = next(
             (item.value for item in self.tool_def.params if item.name == "auth_token"), 
-            "9acc3ea387b5479607bdeb5386af6e3483fbf070")
+            "")
         self.content = next(
             (item.value for item in self.tool_def.params if item.name == "content"), 
             '''网页摘录："{web_text}"。

@@ -8,7 +8,7 @@ from data_engine.utils.unittest_utils import DataJuicerTestCaseBase
 class MakeCosmopediaMapperTest(DataJuicerTestCaseBase):
 
     def _run_make_cosmopedia(self, dataset: Dataset, ):
-        op = MakeCosmopediaMapper()
+        op = MakeCosmopediaMapper(auth_token="test-token")
         new_dataset = dataset.map(op.process)
         target_list = dataset.select_columns(['title', 'text']).to_list()
         res_list = new_dataset.select_columns(['title', 'text']).to_list()
@@ -29,6 +29,12 @@ class MakeCosmopediaMapperTest(DataJuicerTestCaseBase):
 
         dataset = Dataset.from_list(samples)
         self._run_make_cosmopedia(dataset)
+
+    def test_auth_token_required(self):
+        with self.assertRaises(ValueError):
+            MakeCosmopediaMapper()
+        with self.assertRaises(ValueError):
+            MakeCosmopediaMapper(auth_token="")
 
 
 if __name__ == '__main__':
